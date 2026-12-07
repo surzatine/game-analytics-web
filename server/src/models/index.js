@@ -37,7 +37,7 @@ const std = { platform: 'S', app_version: 'S', game_version: 'S' , duration_ms: 
 
 exports.User = make('User', 'users', {
   user_id: 'S!u', username: 'S', email: 'S', platform: 'S', country: 'S',
-  account_created_at: 'D', last_login_at: 'D', is_active: 'B',
+  ipaddress: 'S', account_created_at: 'D', last_login_at: 'D', is_active: 'B',
 }, { indexes: [[{ account_created_at: 1 }]] });
 
 exports.AppSession = make('AppSession', 'app_sessions', {
