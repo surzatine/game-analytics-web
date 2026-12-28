@@ -4,22 +4,37 @@ const N = (a = [], k, v = k) => a.map((r) => ({ name: typeof r._id === 'object' 
 const sum = (a = [], k) => a.reduce((s, r) => s + (r[k] || 0), 0);
 const max = (a = [], k) => Math.max(0, ...a.map((r) => r[k] || 0));
 const money = (a = [], k = 'revenue') => a.map((r) => `${fmt(r[k])} ${r.currency || r._id || ''}`).join(', ') || 0;
-const deathBuild = (d, k) => ({
-  stats: [['Total deaths', d.total], ['Avg deaths / game', d.avgPerGame], ['Total kills', k.total], ['Avg kills / game', k.avgPerGame], ['K/D', k.kd ?? '—']],    
-  charts: [
-    ...base.charts.map((c) => ({ ...c, title: `Deaths: ${c.title.toLowerCase()}` })),
-    { title: 'Kills: per day', data: N(k.perDay, 'total') },
-    { title: 'Kills: by level', type: 'bar', data: N(k.byLevel, 'total') },
-    { title: 'Kills: by difficulty', type: 'bar', data: N(k.byDifficulty, 'total') },
-    { title: 'Kills: by map', type: 'bar', data: N(k.byMap, 'total') },
-  ],
-  tables: [
-    { title: 'K/D by level', rows: rows(k.byLevel, 'level') },
-    { title: 'K/D by difficulty', rows: rows(k.byDifficulty, 'difficulty') },
-    { title: 'K/D by map', rows: rows(k.byMap, 'map') },
-    ...base.tables,
-  ],
+// Used by Respawns, and as the base for Deaths
+const deathBuild = (d) => ({
+  stats: [['Total', d.total], ['Avg per game', d.avgPerGame]],
+  charts: [{ title: 'Per day', data: N(d.perDay, 'total') }, { title: 'By level', type: 'bar', data: N(d.byLevel, 'total') }, { title: 'By difficulty', type: 'bar', data: N(d.byDifficulty, 'total') }, { title: 'By map', type: 'bar', data: N(d.byMap, 'total') }],
+  tables: [{ title: 'Event breakdown (level / cause / checkpoint)', rows: d.eventBreakdown }],
 });
+
+// Deaths tab: death graphs first, then kill graphs
+const deathsBuild = (d) => {
+  const base = deathBuild(d);
+  const k = d.kills || {};
+  const rows = (a = [], label) => a.map((r) => ({ [label]: r._id ?? '—', kills: r.total, deaths: r.deaths, avgKills: r.avgPerGame, kd: r.kd ?? '—' }));
+
+  return {
+    stats: [['Total deaths', d.total], ['Avg deaths / game', d.avgPerGame],
+      ['Total kills', k.total], ['Avg kills / game', k.avgPerGame], ['K/D', k.kd ?? '—']],
+    charts: [
+      ...base.charts.map((c) => ({ ...c, title: `Deaths: ${c.title.toLowerCase()}` })),
+      { title: 'Kills: per day', data: N(k.perDay, 'total') },
+      { title: 'Kills: by level', type: 'bar', data: N(k.byLevel, 'total') },
+      { title: 'Kills: by difficulty', type: 'bar', data: N(k.byDifficulty, 'total') },
+      { title: 'Kills: by map', type: 'bar', data: N(k.byMap, 'total') },
+    ],
+    tables: [
+      { title: 'K/D by level', rows: rows(k.byLevel, 'level') },
+      { title: 'K/D by difficulty', rows: rows(k.byDifficulty, 'difficulty') },
+      { title: 'K/D by map', rows: rows(k.byMap, 'map') },
+      ...base.tables,
+    ],
+  };
+};
 
 export const PAGES = [
   { k: '', t: 'Overview', i: 'grid_view', p: 'overview', b: (d) => ({
@@ -41,7 +56,7 @@ export const PAGES = [
     stats: [['Rage quit rate', d.rageQuitRate + '%']],
     charts: [{ title: 'Games / day', data: N(d.perDay, 'sessions') }, { title: 'Outcomes', type: 'bar', data: N(d.outcomes, 'sessions') }, { title: 'End reasons', type: 'bar', data: N(d.endReasons, 'sessions') }],
     tables: [{ title: 'By mode', rows: d.byMode }, { title: 'By difficulty', rows: d.byDifficulty }, { title: 'By map', rows: d.byMap }, { title: 'By character', rows: d.byCharacter }] }) },
-  { k: 'deaths', t: 'Death Analytics', i: 'skull', p: 'deaths', b: deathBuild },
+  { k: 'deaths', t: 'Death Analytics', i: 'skull', p: 'deaths', b: deathsBuild },
   { k: 'respawns', t: 'Respawn Analytics', i: 'restart_alt', p: 'respawns', b: deathBuild },
   { k: 'levels', t: 'Level Analytics', i: 'flag', p: 'levels', b: (d) => ({
     charts: [{ title: 'Completion / fail rate % by level', type: 'bar', data: (d.levels || []).map((l) => ({ name: l.level_id, completionRate: l.completionRate, failRate: l.failRate })) }],
