@@ -52,7 +52,7 @@ exports.GameSession = make('GameSession', 'game_sessions', {
   game_session_id: 'S!u', app_session_id: 'S!i', user_id: 'S!', game_id: 'S', game_mode_id: 'S',
   level_id: 'S', character_id: 'S', map_id: 'S', difficulty: 'S', graphics_setting: 'S',
   game_start_time: 'D', game_end_time: 'D', elapsed_time_ms: 'N', game_outcome: 'S',
-  game_end_reason: 'S', death_count: 'N', respawn_count: 'N', rage_quit: 'B',
+  game_end_reason: 'S', kill_count: 'N', death_count: 'N', respawn_count: 'N', rage_quit: 'B',
 }, { indexes: [[{ user_id: 1, game_start_time: 1 }]] });
 
 exports.Event = make('Event', 'events', {
