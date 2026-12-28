@@ -4,7 +4,7 @@ const N = (a = [], k, v = k) => a.map((r) => ({ name: typeof r._id === 'object' 
 const sum = (a = [], k) => a.reduce((s, r) => s + (r[k] || 0), 0);
 const max = (a = [], k) => Math.max(0, ...a.map((r) => r[k] || 0));
 const money = (a = [], k = 'revenue') => a.map((r) => `${fmt(r[k])} ${r.currency || r._id || ''}`).join(', ') || 0;
-const deathBuild = (d) => ({
+const deathBuild = (d, k) => ({
   stats: [['Total deaths', d.total], ['Avg deaths / game', d.avgPerGame], ['Total kills', k.total], ['Avg kills / game', k.avgPerGame], ['K/D', k.kd ?? '—']],    
   charts: [
     ...base.charts.map((c) => ({ ...c, title: `Deaths: ${c.title.toLowerCase()}` })),
