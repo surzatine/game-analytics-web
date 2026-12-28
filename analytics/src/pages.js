@@ -5,9 +5,20 @@ const sum = (a = [], k) => a.reduce((s, r) => s + (r[k] || 0), 0);
 const max = (a = [], k) => Math.max(0, ...a.map((r) => r[k] || 0));
 const money = (a = [], k = 'revenue') => a.map((r) => `${fmt(r[k])} ${r.currency || r._id || ''}`).join(', ') || 0;
 const deathBuild = (d) => ({
-  stats: [['Total', d.total], ['Avg per game', d.avgPerGame]],
-  charts: [{ title: 'Per day', data: N(d.perDay, 'total') }, { title: 'By level', type: 'bar', data: N(d.byLevel, 'total') }, { title: 'By difficulty', type: 'bar', data: N(d.byDifficulty, 'total') }, { title: 'By map', type: 'bar', data: N(d.byMap, 'total') }],
-  tables: [{ title: 'Event breakdown (level / cause / checkpoint)', rows: d.eventBreakdown }],
+  stats: [['Total deaths', d.total], ['Avg deaths / game', d.avgPerGame], ['Total kills', k.total], ['Avg kills / game', k.avgPerGame], ['K/D', k.kd ?? '—']],    
+  charts: [
+    ...base.charts.map((c) => ({ ...c, title: `Deaths: ${c.title.toLowerCase()}` })),
+    { title: 'Kills: per day', data: N(k.perDay, 'total') },
+    { title: 'Kills: by level', type: 'bar', data: N(k.byLevel, 'total') },
+    { title: 'Kills: by difficulty', type: 'bar', data: N(k.byDifficulty, 'total') },
+    { title: 'Kills: by map', type: 'bar', data: N(k.byMap, 'total') },
+  ],
+  tables: [
+    { title: 'K/D by level', rows: rows(k.byLevel, 'level') },
+    { title: 'K/D by difficulty', rows: rows(k.byDifficulty, 'difficulty') },
+    { title: 'K/D by map', rows: rows(k.byMap, 'map') },
+    ...base.tables,
+  ],
 });
 
 export const PAGES = [
