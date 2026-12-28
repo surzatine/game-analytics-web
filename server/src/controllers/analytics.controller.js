@@ -107,6 +107,34 @@ exports.gameplay = wrap(async (req) => {
   return { perDay, byMode, byDifficulty, byMap, byCharacter, outcomes, endReasons, rageQuitRate: pct(rage[0]?.rageQuits, rage[0]?.total) };
 });
 
+
+// ---------- Kills (shown on the Deaths tab) ----------
+const killStats = async (q) => {
+  const match = { $match: between('game_start_time', q) };
+  const group = (id, ...stages) => M.GameSession.aggregate([match, { $group: {
+    _id: id,
+    total: { $sum: '$kill_count' },
+    avgPerGame: { $avg: '$kill_count' },
+    deaths: { $sum: '$death_count' },
+  } }, ...stages]);
+  const top = [{ $sort: { total: -1 } }, { $limit: limit(q) }];
+
+  const [totals, byLevel, byMap, byDifficulty, perDay] = await Promise.all([
+    group(null),
+    group('$level_id', ...top),
+    group('$map_id', ...top),
+    group('$difficulty', { $sort: { total: -1 } }),
+    group(day('game_start_time'), { $sort: { _id: 1 } }),
+  ]);
+
+  const tidy = (r) => ({ _id: r._id, total: r.total, avgPerGame: round(r.avgPerGame), deaths: r.deaths,
+    kd: r.deaths ? round(r.total / r.deaths) : null });
+  const all = totals[0] ? tidy(totals[0]) : { total: 0, avgPerGame: 0, kd: null };
+
+  return { total: all.total, avgPerGame: all.avgPerGame, kd: all.kd,
+    byLevel: byLevel.map(tidy), byMap: byMap.map(tidy), byDifficulty: byDifficulty.map(tidy), perDay: perDay.map(tidy) };
+};
+
 // ---------- 6/7. Deaths & Respawns ----------
 const deathRespawn = (field, eventName) => wrap(async (req) => {
   const q = req.query, match = { $match: between('game_start_time', q) };
@@ -120,7 +148,8 @@ const deathRespawn = (field, eventName) => wrap(async (req) => {
     M.Event.aggregate([{ $match: { ...between('event_timestamp_utc', q), event_name: eventName } },
       { $group: { _id: { level: '$properties.level_id', cause: '$properties.cause', checkpoint: '$properties.checkpoint_id' }, count: { $sum: 1 } } }, { $sort: { count: -1 } }, { $limit: limit(q) }]),
   ]);
-  return { total: totals[0]?.total || 0, avgPerGame: round(totals[0]?.avgPerGame), byLevel, byMap, byDifficulty, perDay, eventBreakdown: hotspots };
+  const kills = field === 'death_count' ? await killStats(q) : undefined;
+  return { total: totals[0]?.total || 0, avgPerGame: round(totals[0]?.avgPerGame), byLevel, byMap, byDifficulty, perDay, eventBreakdown: hotspots, kills };
 });
 exports.deaths = deathRespawn('death_count', 'player_death');
 exports.respawns = deathRespawn('respawn_count', 'player_respawn');
