@@ -85,4 +85,34 @@ exports.ingest = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// ---------- Update one game session ----------
+const COUNTS = ['kill_count', 'death_count', 'respawn_count', 'elapsed_time_ms'];
+const EDITABLE = [...COUNTS, 'game_end_time', 'game_outcome', 'game_end_reason', 'rage_quit',
+  'level_id', 'map_id', 'difficulty', 'character_id', 'game_mode_id', 'graphics_setting'];
+
+exports.updateGameSession = async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const update = Object.fromEntries(EDITABLE.filter((f) => body[f] !== undefined).map((f) => [f, body[f]]));
+
+    if (!Object.keys(update).length) {
+      return res.status(400).json({ success: false, message: `Send at least one of: ${EDITABLE.join(', ')}` });
+    }
+    const bad = COUNTS.find((f) => f in update && !(Number.isFinite(update[f]) && update[f] >= 0));
+    if (bad) return res.status(400).json({ success: false, message: `"${bad}" must be a number, 0 or more` });
+
+    const doc = await M.GameSession.findOneAndUpdate(
+      { game_session_id: req.params.id },
+      { $set: update },
+      { returnDocument: 'after', runValidators: true },
+    ).lean();
+
+    if (!doc) return res.status(404).json({ success: false, message: 'Game session not found' });
+    res.json({ success: true, data: doc });
+  } catch (err) {
+    if (err.name === 'CastError') return res.status(400).json({ success: false, message: `Invalid value for "${err.path}"` });
+    next(err);
+  }
+};
+
 exports.types = (_req, res) => res.json({ types: Object.keys(TYPES) });

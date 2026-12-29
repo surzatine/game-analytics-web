@@ -103,6 +103,24 @@ paths['/api/experiments/{id}/assign'] = { post: { tags: ['A/B Testing'], summary
 
 paths['/health'] = { get: { tags: ['System'], summary: 'Health check', responses: { 200: { description: 'OK' } } } };
 
+const int = { type: 'integer', minimum: 0 };
+const str = { type: 'string' };
+
+paths['/api/ingest/game-sessions/{id}'] = { patch: {
+  tags: ['Ingestion'], summary: 'Update a game session', security: gameSec,
+  parameters: [{ name: 'id', in: 'path', required: true, schema: str, description: 'game_session_id' }],
+  requestBody: { required: true, content: { 'application/json': {
+    schema: { type: 'object', properties: {
+      kill_count: int, death_count: int, respawn_count: int, elapsed_time_ms: int,
+      game_end_time: { type: 'string', format: 'date-time' },
+      game_outcome: str, game_end_reason: str, rage_quit: { type: 'boolean' },
+      level_id: str, map_id: str, difficulty: str, character_id: str, game_mode_id: str, graphics_setting: str,
+    } },
+    example: { kill_count: 12, death_count: 4, respawn_count: 3, game_end_time: '2026-12-29T10:30:00Z', game_outcome: 'Win', game_end_reason: "Rage", rage_quit: true },
+  } } },
+  responses: { 200: { description: 'Updated' }, ...errs, 404: { description: 'Game session not found' } },
+} };
+
 module.exports = {
   openapi: '3.0.3',
   info: { title: 'Unity Game Analytics API', version: '1.0.0', description: 'Ingestion, analytics and A/B testing for the Unity game analytics dashboard.' },
